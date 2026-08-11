@@ -1,30 +1,32 @@
-
-import { GoogleGenAI } from "@google/genai";
-
-// Ensure the API key is available in the environment variables
-if (!process.env.API_KEY) {
-    throw new Error("API_KEY environment variable not set.");
-}
-
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+export const MAX_PROMPT_LENGTH = 4000;
 
 export const generateText = async (prompt: string): Promise<string> => {
+    const trimmed = prompt.trim();
+    if (!trimmed) {
+        return 'Error: Please enter a prompt.';
+    }
+    if (trimmed.length > MAX_PROMPT_LENGTH) {
+        return `Error: Prompts are limited to ${MAX_PROMPT_LENGTH} characters.`;
+    }
+
     try {
-        const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
-            contents: prompt,
-            config: {
-                // Use a small thinking budget for this interactive use case
-                thinkingConfig: { thinkingBudget: 100 },
-                maxOutputTokens: 1024,
-            }
+        const response = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: trimmed })
         });
-        return response.text;
-    } catch (error) {
-        console.error("Error generating text with Gemini API:", error);
-        if (error instanceof Error) {
-            return `Error: ${error.message}`;
+
+        const data: unknown = await response.json().catch(() => null);
+        const payload = (typeof data === 'object' && data !== null ? data : {}) as {
+            text?: unknown;
+            error?: unknown;
+        };
+
+        if (!response.ok) {
+            return `Error: ${typeof payload.error === 'string' ? payload.error : 'The AI service returned an error.'}`;
         }
-        return "An unknown error occurred while contacting the AI. Please check the console for details.";
+        return typeof payload.text === 'string' ? payload.text : '';
+    } catch {
+        return 'Error: Could not reach the AI service. Please check your connection and try again.';
     }
 };

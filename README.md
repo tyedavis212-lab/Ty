@@ -15,6 +15,15 @@ View your app in AI Studio: https://ai.studio/apps/drive/1PBSYFwSdHd990Stvg6iu-y
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Set the `GEMINI_API_KEY` in `.env.local` to your Gemini API key (see [.env.example](.env.example))
 3. Run the app:
    `npm run dev`
+
+## API key handling
+
+The Gemini key is used only on the server: the browser calls `POST /api/generate`,
+which is served by the Vite dev server locally and by the serverless function in
+[api/generate.ts](api/generate.ts) when deployed. The key is never injected into
+the client bundle, so any deployment must run that function with
+`GEMINI_API_KEY` set in its server-side environment; a plain static host of
+`dist/` will not have a working sandbox.
