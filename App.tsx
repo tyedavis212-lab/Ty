@@ -83,6 +83,7 @@ export default function App() {
   const [currentDay, setCurrentDay] = useState<number>(0); // 0 = home
   const [sandboxPrompt, setSandboxPrompt] = useState('');
   const [sandboxResponse, setSandboxResponse] = useState('');
+  const [sandboxError, setSandboxError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [reflectionText, setReflectionText] = useState('');
   const [challengeText, setChallengeText] = useState('');
@@ -98,6 +99,7 @@ export default function App() {
   const startLesson = useCallback((day: number) => {
     setSandboxPrompt('');
     setSandboxResponse('');
+    setSandboxError(null);
     setReflectionText('');
     setChallengeText('');
     setCurrentDay(day);
@@ -106,12 +108,21 @@ export default function App() {
   const goHome = useCallback(() => setCurrentDay(0), []);
 
   const runSandbox = async (promptToRun: string) => {
-    if (!promptToRun) return;
+    if (!promptToRun.trim()) {
+      setSandboxError('Write a prompt before running the sandbox.');
+      return;
+    }
     setIsLoading(true);
     setSandboxResponse('');
-    const result = await generateText(promptToRun);
-    setSandboxResponse(result);
-    setIsLoading(false);
+    setSandboxError(null);
+    try {
+      setSandboxResponse(await generateText(promptToRun));
+    } catch (error) {
+      console.error('Sandbox run failed:', error);
+      setSandboxError(error instanceof Error ? error.message : 'An unknown error occurred while contacting the AI.');
+    } finally {
+      setIsLoading(false);
+    }
   };
   
   const submitReflection = useCallback((lessonId: number) => {
@@ -132,10 +143,19 @@ export default function App() {
 
   const submitQuiz = useCallback((lessonId: number, questionIndex: number, choiceIndex: number) => {
     const lesson = LESSONS.find(l => l.id === lessonId);
-    if (!lesson) return;
-    
-    const isCorrect = lesson.quiz[questionIndex].a === choiceIndex;
-    
+    if (!lesson) {
+      console.error(`Cannot grade quiz answer: no lesson with id ${lessonId}.`);
+      return;
+    }
+
+    const question = lesson.quiz[questionIndex];
+    if (!question) {
+      console.error(`Cannot grade quiz answer: lesson ${lessonId} has no question at index ${questionIndex}.`);
+      return;
+    }
+
+    const isCorrect = question.a === choiceIndex;
+
     setAnswers(a => ({
         ...a,
         [lessonId]: {
@@ -225,8 +245,14 @@ export default function App() {
                         <button onClick={() => runSandbox(sandboxPrompt)} disabled={isLoading} className="px-4 py-2 w-24 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:bg-indigo-300 transition-colors flex items-center justify-center">
                             {isLoading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : 'Run'}
                         </button>
-                        <button onClick={() => { setSandboxResponse(''); setSandboxPrompt(''); }} className="px-4 py-2 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-sm font-medium transition-colors">Clear</button>
+                        <button onClick={() => { setSandboxResponse(''); setSandboxPrompt(''); setSandboxError(null); }} className="px-4 py-2 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-sm font-medium transition-colors">Clear</button>
                     </div>
+
+                    {sandboxError && (
+                        <div role="alert" className="mt-4 bg-rose-50 border border-rose-200 text-rose-800 text-sm p-3 rounded-lg">
+                            {sandboxError}
+                        </div>
+                    )}
 
                     <div className="mt-4 bg-slate-50 p-3 border rounded-lg h-48 overflow-auto">
                         <pre className="text-sm text-slate-700 whitespace-pre-wrap font-sans">{sandboxResponse || 'AI response will appear here.'}</pre>
