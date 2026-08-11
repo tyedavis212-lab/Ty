@@ -4,6 +4,7 @@ import { LESSONS } from './constants';
 import type { Lesson, Progress, QuizAnswers } from './types';
 import { generateText } from './services/geminiService';
 import { Icon } from './components/Icons';
+import { Button, Card, CardDescription, CardTitle, Spinner, Stat, Textarea } from './components/ui';
 
 // --- Helper Components defined outside App to prevent re-renders ---
 
@@ -18,20 +19,8 @@ const ProgressHeader: React.FC<ProgressHeaderProps> = ({ progress }) => (
       <h1 className="text-xl md:text-2xl font-bold text-slate-800">Prompt Mastery</h1>
     </div>
     <div className="flex items-center gap-4 md:gap-6 text-slate-600">
-      <div className="flex items-center gap-2">
-        <Icon name="xp" className="w-6 h-6 text-amber-500" />
-        <div>
-          <div className="text-xs font-medium text-slate-500">XP</div>
-          <div className="font-bold text-slate-800">{progress.xp}</div>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <Icon name="streak" className="w-6 h-6 text-rose-500" />
-        <div>
-          <div className="text-xs font-medium text-slate-500">Streak</div>
-          <div className="font-bold text-slate-800">{progress.streak}</div>
-        </div>
-      </div>
+      <Stat icon="xp" iconClassName="text-amber-500" label="XP" value={progress.xp} />
+      <Stat icon="streak" iconClassName="text-rose-500" label="Streak" value={progress.streak} />
     </div>
   </header>
 );
@@ -161,11 +150,11 @@ export default function App() {
 
   const renderHome = () => (
     <main className="space-y-6">
-      <section className="bg-white rounded-xl p-6 shadow-md border border-slate-200">
+      <Card variant="section" as="section">
         <h2 className="text-2xl font-bold text-slate-900 mb-2">Welcome to Your 7-Day Challenge!</h2>
         <p className="text-slate-600 mb-4">Complete one lesson each day to build a powerful new skill in AI communication. Each lesson takes about 10-15 minutes.</p>
-        <button onClick={resetProgress} className="px-4 py-2 rounded-lg border border-rose-300 text-rose-600 bg-rose-50 hover:bg-rose-100 text-sm font-medium transition-colors">Reset Progress</button>
-      </section>
+        <Button variant="danger" onClick={resetProgress}>Reset Progress</Button>
+      </Card>
       
       <section className="space-y-4">
         <h3 className="text-xl font-bold text-slate-800 px-2">Your Journey</h3>
@@ -194,7 +183,7 @@ export default function App() {
             Back to Lessons
         </button>
 
-        <section className="bg-white rounded-xl p-6 shadow-md border border-slate-200">
+        <Card variant="section" as="section">
             <div className="flex items-center gap-4 mb-2">
                 <div className="text-4xl">{lesson.badge.emoji}</div>
                 <div>
@@ -203,42 +192,42 @@ export default function App() {
                 </div>
             </div>
             <p className="text-slate-600 mt-2">{lesson.intro}</p>
-        </section>
+        </Card>
 
         <div className="grid md:grid-cols-2 gap-6">
             {/* Challenge & Sandbox Column */}
             <div className="space-y-6">
-                <div className="border rounded-xl p-5 bg-white shadow-sm">
-                    <h3 className="font-bold text-lg text-slate-800">Challenge</h3>
-                    <p className="text-sm text-slate-600 mt-1 mb-3">{lesson.challenge}</p>
-                    <textarea value={challengeText} onChange={e => setChallengeText(e.target.value)} className="w-full h-32 p-3 border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-400 outline-none transition" placeholder="Write your improved prompt here..."></textarea>
+                <Card>
+                    <CardTitle>Challenge</CardTitle>
+                    <CardDescription>{lesson.challenge}</CardDescription>
+                    <Textarea value={challengeText} onChange={e => setChallengeText(e.target.value)} className="h-32" placeholder="Write your improved prompt here..." />
                     <div className="mt-3 flex gap-2">
-                        <button onClick={() => setSandboxPrompt(challengeText)} className="px-4 py-2 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-sm font-medium transition-colors">Load in Sandbox</button>
+                        <Button onClick={() => setSandboxPrompt(challengeText)}>Load in Sandbox</Button>
                     </div>
-                </div>
+                </Card>
 
-                <div className="border rounded-xl p-5 bg-white shadow-sm">
-                    <h3 className="font-bold text-lg text-slate-800">AI Sandbox</h3>
+                <Card>
+                    <CardTitle>AI Sandbox</CardTitle>
                     <p className="text-sm text-gray-500 mb-3">Test your prompts and see the AI's response live.</p>
-                    <textarea value={sandboxPrompt} onChange={(e) => setSandboxPrompt(e.target.value)} className="w-full p-3 border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-400 outline-none transition mb-2" placeholder="Type a prompt to test..." />
+                    <Textarea value={sandboxPrompt} onChange={(e) => setSandboxPrompt(e.target.value)} className="mb-2" placeholder="Type a prompt to test..." />
                     <div className="flex gap-2">
-                        <button onClick={() => runSandbox(sandboxPrompt)} disabled={isLoading} className="px-4 py-2 w-24 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:bg-indigo-300 transition-colors flex items-center justify-center">
-                            {isLoading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : 'Run'}
-                        </button>
-                        <button onClick={() => { setSandboxResponse(''); setSandboxPrompt(''); }} className="px-4 py-2 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-sm font-medium transition-colors">Clear</button>
+                        <Button variant="primary" onClick={() => runSandbox(sandboxPrompt)} disabled={isLoading} className="w-24">
+                            {isLoading ? <Spinner /> : 'Run'}
+                        </Button>
+                        <Button onClick={() => { setSandboxResponse(''); setSandboxPrompt(''); }}>Clear</Button>
                     </div>
 
                     <div className="mt-4 bg-slate-50 p-3 border rounded-lg h-48 overflow-auto">
                         <pre className="text-sm text-slate-700 whitespace-pre-wrap font-sans">{sandboxResponse || 'AI response will appear here.'}</pre>
                         {isLoading && <div className="text-sm text-slate-500">Generating...</div>}
                     </div>
-                </div>
+                </Card>
             </div>
 
             {/* Reflection & Quiz Column */}
             <div className="space-y-6">
-                <div className="border rounded-xl p-5 bg-white shadow-sm">
-                    <h3 className="font-bold text-lg text-slate-800">Quiz</h3>
+                <Card>
+                    <CardTitle>Quiz</CardTitle>
                      {lesson.quiz.map((q, i) => (
                         <div key={i} className="mb-4">
                             <p className="font-medium text-slate-700 mb-2">{i+1}. {q.q}</p>
@@ -265,16 +254,16 @@ export default function App() {
                             </div>
                         </div>
                     ))}
-                </div>
+                </Card>
 
-                <div className="border rounded-xl p-5 bg-white shadow-sm">
-                    <h3 className="font-bold text-lg text-slate-800">Reflection & Completion</h3>
-                    <p className="text-sm text-slate-600 mt-1 mb-3">What did you learn or find surprising? Reflecting helps solidify your knowledge.</p>
-                    <textarea value={reflectionText} onChange={e => setReflectionText(e.target.value)} className="w-full h-28 p-3 border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-400 outline-none transition" placeholder="I noticed that changing one word can..."></textarea>
+                <Card>
+                    <CardTitle>Reflection &amp; Completion</CardTitle>
+                    <CardDescription>What did you learn or find surprising? Reflecting helps solidify your knowledge.</CardDescription>
+                    <Textarea value={reflectionText} onChange={e => setReflectionText(e.target.value)} className="h-28" placeholder="I noticed that changing one word can..." />
                     <div className="mt-3">
-                        <button onClick={() => submitReflection(lesson.id)} className="px-5 py-2 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700 transition-colors">Complete Day & Claim 25 XP</button>
+                        <Button variant="success" onClick={() => submitReflection(lesson.id)}>Complete Day &amp; Claim 25 XP</Button>
                     </div>
-                </div>
+                </Card>
             </div>
         </div>
         
